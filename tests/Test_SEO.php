@@ -133,12 +133,22 @@ class Test_SEO extends MSCPE_Test_Case {
 	}
 
 	/**
-	 * Test is_post_expired checks meta key.
+	 * Test is_post_expired requires both processed flag and positive timestamp.
 	 */
 	public function test_is_post_expired() {
 		$this->assertFalse( $this->seo->is_post_expired( 1 ) );
 
+		// Processed alone is not enough: a stale processed flag with no timestamp
+		// must not be treated as expired.
 		$this->set_post_meta( 1, '_mscpe_expiry_processed', 1 );
+		$this->assertFalse( $this->seo->is_post_expired( 1 ) );
+
+		// Processed with a cleared/zero timestamp is also not expired.
+		$this->set_post_meta( 1, '_mscpe_expiry_timestamp', 0 );
+		$this->assertFalse( $this->seo->is_post_expired( 1 ) );
+
+		// Processed with a positive timestamp is expired.
+		$this->set_post_meta( 1, '_mscpe_expiry_timestamp', time() - HOUR_IN_SECONDS );
 		$this->assertTrue( $this->seo->is_post_expired( 1 ) );
 	}
 }

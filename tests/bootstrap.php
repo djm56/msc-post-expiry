@@ -115,6 +115,9 @@ if ( ! function_exists( 'update_post_meta' ) ) {
 
 if ( ! function_exists( 'delete_post_meta' ) ) {
 	function delete_post_meta( $post_id, $key ) {
+		if ( ! isset( $GLOBALS['mscpe_test_postmeta'][ $post_id ][ $key ] ) ) {
+			return false;
+		}
 		unset( $GLOBALS['mscpe_test_postmeta'][ $post_id ][ $key ] );
 		return true;
 	}

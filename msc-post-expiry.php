@@ -9,7 +9,6 @@
  * Text Domain: msc-post-expiry
  * Domain Path: /languages
  * Requires at least: 5.9
- * Tested up to: 7.1
  * Requires PHP: 7.4
  * License: GPL-2.0+
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html

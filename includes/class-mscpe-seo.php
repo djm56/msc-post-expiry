@@ -154,11 +154,21 @@ class SEO {
 	/**
 	 * Checks if a post is marked as expired (processed).
 	 *
+	 * Defensive gate: both the processed flag and a positive timestamp must be
+	 * present. This keeps stale processed/notify flags harmless when the timestamp
+	 * was cleared to 0 or deleted, matching {@see Module::is_expiry_active()}.
+	 *
 	 * @param int $post_id Post ID.
 	 * @return bool
 	 */
 	public function is_post_expired( $post_id ) {
-		return (bool) get_post_meta( $post_id, '_mscpe_expiry_processed', true );
+		$processed = (bool) get_post_meta( $post_id, '_mscpe_expiry_processed', true );
+		if ( ! $processed ) {
+			return false;
+		}
+
+		$timestamp = (int) get_post_meta( $post_id, '_mscpe_expiry_timestamp', true );
+		return $timestamp > 0;
 	}
 
 	/**

@@ -45,7 +45,13 @@ class Settings {
 	 * @return void
 	 */
 	public function enqueue_assets( $hook_suffix ) {
-		if ( 'settings_page_mscpe-settings' !== $hook_suffix ) {
+		$allowed_hooks = array(
+			'settings_page_mscpe-settings',
+			'post.php',
+			'post-new.php',
+		);
+
+		if ( ! in_array( $hook_suffix, $allowed_hooks, true ) ) {
 			return;
 		}
 
@@ -612,6 +618,10 @@ class Settings {
 				<strong><?php esc_html_e( 'Expiry Time', 'msc-post-expiry' ); ?></strong>
 			</label>
 			<input type="time" id="mscpe_expiry_time" name="mscpe_expiry_time" value="<?php echo esc_attr( $expiry_time_val ); ?>" style="width:100%;padding:6px;box-sizing:border-box;" aria-describedby="mscpe_expiry_datetime-description" />
+
+			<button type="button" id="mscpe_remove_expiry" class="button button-secondary" style="margin-top:8px;">
+				<?php esc_html_e( 'Remove expiry', 'msc-post-expiry' ); ?>
+			</button>
 
 			<p class="description" id="mscpe_expiry_datetime-description" style="margin-top:8px;font-size:12px;color:#666;">
 				<?php esc_html_e( 'Leave empty to disable expiry for this post.', 'msc-post-expiry' ); ?>

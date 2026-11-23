@@ -12,9 +12,16 @@ All notable changes to MSC Post Expiry are documented in this file.
 - **Timezone drift**: expiry dates entered in the classic metabox or the block-editor sidebar no longer drift by the site's UTC offset on every save — dates are parsed in the site's timezone (metabox save, legacy meta migration, and expiry helper functions), and the sidebar now uses core's DateTimePicker with site-timezone conversion.
 - **Processing stall**: expiry processing no longer stalls when many already-processed expired posts pile up; the cron query now excludes already-processed posts. Any backlog of stuck posts will be processed on the first cron run after updating.
 - **Republished posts**: no longer keep expired-state side effects (410/noindex/redirect) — the processed flag is cleared on republish and on expiry removal.
+- **Sidebar expiry removal**: the block-editor expiry sidebar can now clear/remove an expiry again (restores pre-1.7.4 capability via a Remove expiry button — the core DateTimePicker swap had removed it).
+- **Stale processed flag**: posts no longer keep expired-state side effects (410/noindex/redirect) after an expiry is cleared in the block editor — stale processed/notify flags now clear on any expiry removal, and the SEO/redirect gates additionally require a valid future/past timestamp.
 - **External redirects**: editor-set external redirect URLs are now honored for visitors (previously fell back to the admin login); empty/invalid URLs fall back to the site home page.
 - **Reminder emails**: now reach bulk-scheduled and rescheduled posts; the reminder flag resets when an expiry is moved to a new time (identical re-saves do nothing).
 - **Debug log privacy**: logging now defaults to OFF for new installations (existing installations keep their current setting); the log directory is protected against direct access on Apache servers (`.htaccess` + `index.php`); log writes are append-only with size-based rotation and retention cleanup.
+
+### Added
+
+- Visible **Remove expiry** button in the classic metabox (previously required clearing both date+time fields manually).
+- **Remove expiry** bulk action; the bulk-set action now shows the configured window in its label, and both actions show a confirmation admin notice with the post count.
 
 ### Changed
 

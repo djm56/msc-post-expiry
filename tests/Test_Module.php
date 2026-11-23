@@ -200,6 +200,133 @@ class Test_Module extends MSCPE_Test_Case {
 	}
 
 	/**
+	 * Regression test: clearing the expiry timestamp to 0 removes stale
+	 * processed and notify flags (BUG 4 / operator sidebar remove failure).
+	 *
+	 * Simulates the hook chain fired when update_post_meta() writes 0:
+	 * update_post_metadata filter -> updated_post_meta action ->
+	 * deleted_post_meta action.
+	 */
+	public function test_stale_processed_flag_cleared_on_timestamp_zero() {
+		$post_id = 42;
+		$this->set_post_meta( $post_id, Module::META_KEY_EXPIRY, time() - DAY_IN_SECONDS );
+		$this->set_post_meta( $post_id, Module::META_KEY_PROCESSED, 1 );
+		$this->set_post_meta( $post_id, Module::META_KEY_NOTIFY_SENT, 1 );
+
+		// Simulate the update_post_metadata filter stashing the old value.
+		$this->module->capture_expiry_meta_old_value( null, $post_id, Module::META_KEY_EXPIRY, 0, 0 );
+		// The meta update itself.
+		update_post_meta( $post_id, Module::META_KEY_EXPIRY, 0 );
+		// updated_post_meta action removes the timestamp key.
+		$this->module->maybe_reset_processed_flag( 1, $post_id, Module::META_KEY_EXPIRY, 0 );
+		// deleted_post_meta action cascades to processed/notify flags.
+		$this->module->clear_processed_on_expiry_removed( array( 1 ), $post_id, Module::META_KEY_EXPIRY );
+
+		$this->assertSame( '', get_post_meta( $post_id, Module::META_KEY_EXPIRY, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Module::META_KEY_PROCESSED, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Module::META_KEY_NOTIFY_SENT, true ) );
+	}
+
+	/**
+	 * Regression test: re-saving the same expiry timestamp does not reset
+	 * processed/notify flags (BUG 6).
+	 */
+	public function test_identical_resave_does_not_clear_flags() {
+		$post_id   = 43;
+		$timestamp = time() + DAY_IN_SECONDS;
+
+		$this->set_post_meta( $post_id, Module::META_KEY_EXPIRY, $timestamp );
+		$this->set_post_meta( $post_id, Module::META_KEY_PROCESSED, 1 );
+		$this->set_post_meta( $post_id, Module::META_KEY_NOTIFY_SENT, 1 );
+
+		$this->module->capture_expiry_meta_old_value( null, $post_id, Module::META_KEY_EXPIRY, $timestamp, 0 );
+		update_post_meta( $post_id, Module::META_KEY_EXPIRY, $timestamp );
+		$this->module->maybe_reset_processed_flag( 1, $post_id, Module::META_KEY_EXPIRY, $timestamp );
+
+		$this->assertSame( $timestamp, (int) get_post_meta( $post_id, Module::META_KEY_EXPIRY, true ) );
+		$this->assertSame( 1, (int) get_post_meta( $post_id, Module::META_KEY_PROCESSED, true ) );
+		$this->assertSame( 1, (int) get_post_meta( $post_id, Module::META_KEY_NOTIFY_SENT, true ) );
+	}
+
+	/**
+	 * Test bulk-set action writes the timestamp and appends redirect args.
+	 */
+	public function test_handle_bulk_action_set_expiry() {
+		$this->set_option( 'mscpe_options', array( 'bulk_default_days' => 30 ) );
+
+		$post_id = 44;
+		$before  = time();
+
+		$redirect = $this->module->handle_bulk_action( 'http://example.com/wp-admin/edit.php', 'mscpe_set_expiry_default', array( $post_id ) );
+
+		$after     = time();
+		$timestamp = (int) get_post_meta( $post_id, Module::META_KEY_EXPIRY, true );
+
+		$this->assertGreaterThan( 0, $timestamp );
+		$this->assertGreaterThanOrEqual( $before + ( 30 * DAY_IN_SECONDS ), $timestamp );
+		$this->assertLessThanOrEqual( $after + ( 30 * DAY_IN_SECONDS ), $timestamp );
+
+		$this->assertStringContainsString( 'mscpe_bulk_set=1', $redirect );
+		$this->assertStringContainsString( 'mscpe_bulk_days=30', $redirect );
+		$this->assertStringContainsString( 'mscpe_bulk_count=1', $redirect );
+	}
+
+	/**
+	 * Test bulk-remove action deletes expiry and cascades to flags.
+	 */
+	public function test_handle_bulk_action_remove_expiry_clears_flags() {
+		$post_id = 45;
+		$this->set_post_meta( $post_id, Module::META_KEY_EXPIRY, time() - DAY_IN_SECONDS );
+		$this->set_post_meta( $post_id, Module::META_KEY_PROCESSED, 1 );
+		$this->set_post_meta( $post_id, Module::META_KEY_NOTIFY_SENT, 1 );
+
+		$redirect = $this->module->handle_bulk_action( 'http://example.com/wp-admin/edit.php', 'mscpe_remove_expiry', array( $post_id ) );
+		// The mock delete_post_meta stub does not fire deleted_post_meta, so fire
+		// the cascade handler manually to match WordPress runtime behavior.
+		$this->module->clear_processed_on_expiry_removed( array( 1 ), $post_id, Module::META_KEY_EXPIRY );
+
+		$this->assertSame( '', get_post_meta( $post_id, Module::META_KEY_EXPIRY, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Module::META_KEY_PROCESSED, true ) );
+		$this->assertSame( '', get_post_meta( $post_id, Module::META_KEY_NOTIFY_SENT, true ) );
+		$this->assertStringContainsString( 'mscpe_bulk_removed=1', $redirect );
+		$this->assertStringContainsString( 'mscpe_bulk_count=1', $redirect );
+	}
+
+	/**
+	 * Test bulk-remove action skips posts that have no expiry meta.
+	 */
+	public function test_handle_bulk_action_remove_expiry_skips_posts_without_expiry() {
+		$post_id = 46;
+		$this->set_post_meta( $post_id, Module::META_KEY_PROCESSED, 1 );
+
+		$redirect = $this->module->handle_bulk_action( 'http://example.com/wp-admin/edit.php', 'mscpe_remove_expiry', array( $post_id ) );
+
+		$this->assertStringContainsString( 'mscpe_bulk_removed=1', $redirect );
+		$this->assertStringContainsString( 'mscpe_bulk_count=0', $redirect );
+	}
+
+	/**
+	 * Test is_expiry_active gate: requires processed flag AND positive timestamp.
+	 */
+	public function test_is_expiry_active_gate() {
+		$post_id = 47;
+
+		$method = new \ReflectionMethod( $this->module, 'is_expiry_active' );
+		$method->setAccessible( true );
+
+		$this->assertFalse( $method->invoke( $this->module, $post_id ) );
+
+		$this->set_post_meta( $post_id, Module::META_KEY_PROCESSED, 1 );
+		$this->assertFalse( $method->invoke( $this->module, $post_id ) );
+
+		$this->set_post_meta( $post_id, Module::META_KEY_EXPIRY, 0 );
+		$this->assertFalse( $method->invoke( $this->module, $post_id ) );
+
+		$this->set_post_meta( $post_id, Module::META_KEY_EXPIRY, time() - HOUR_IN_SECONDS );
+		$this->assertTrue( $method->invoke( $this->module, $post_id ) );
+	}
+
+	/**
 	 * Test module does NOT reference workflows in its class.
 	 */
 	public function test_no_workflow_reference_in_source() {

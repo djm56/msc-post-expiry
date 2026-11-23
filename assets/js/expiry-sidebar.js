@@ -6,6 +6,7 @@
 	var registerPlugin             = wp.plugins.registerPlugin;
 	var PluginDocumentSettingPanel = wp.editPost.PluginDocumentSettingPanel;
 	var DateTimePicker             = wp.components.DateTimePicker;
+	var Button                     = wp.components.Button;
 	var SelectControl              = wp.components.SelectControl;
 	var TextControl                = wp.components.TextControl;
 	var el                         = wp.element.createElement;
@@ -112,6 +113,18 @@
 					},
 				}
 			),
+			timestamp > 0 ? el(
+				Button,
+				{
+					key: 'remove',
+					isSecondary: true,
+					onClick: function () {
+						setMeta( config.metaKey, 0 );
+					},
+					style: { marginTop: '8px' },
+				},
+				config.removeLabel
+			) : null,
 			el(
 				SelectControl,
 				{
