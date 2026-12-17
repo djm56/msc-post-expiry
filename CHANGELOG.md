@@ -2,6 +2,12 @@
 
 All notable changes to MSC Post Expiry are documented in this file.
 
+## [1.7.5] - 2026-12-17
+
+### Changed
+
+- Tested up to WordPress 7.2.
+
 ## [1.7.4] - 2026-11-06
 
 ### Fixed

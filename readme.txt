@@ -2,9 +2,9 @@
 Contributors: djm56
 Tags: expire posts, post expiration, unpublish, content expiration, redirect expired posts
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.7.4
+Stable tag: 1.7.5
 License: GPL-2.0+
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,6 +137,9 @@ The plugin includes translations for 20 languages: German (Germany and Switzerla
 
 == Changelog ==
 
+= 1.7.5 =
+* Changed: Tested up to WordPress 7.2.
+
 = 1.7.4 =
 * Fixed: Type-safety in settings output (`esc_attr()` on integer values now string-cast).
 * Fixed: Cron `log_event()` now accepts an optional context argument so the expiry timestamp is captured in the log; signature remains backward-compatible.
@@ -260,6 +263,9 @@ The plugin includes translations for 20 languages: German (Germany and Switzerla
 * Full internationalization support
 
 == Upgrade Notice ==
+
+= 1.7.5 =
+Compatibility release: tested up to WordPress 7.2. No functional changes.
 
 = 1.7.4 =
 Security scan plus bug-fix release: timezone drift, processing stalls, republish state, stale processed-flag cleanup, external redirects, reminder emails, log privacy, expiry removal in the block sidebar/classic metabox, Remove expiry bulk action, and dev-dependency CVE cleanup. Recommended update.
